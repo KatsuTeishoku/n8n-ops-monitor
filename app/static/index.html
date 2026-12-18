@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ops Monitor</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; background: #fff; color: #111; font-family: "Segoe UI", Calibri, sans-serif; }
+  header { display: flex; justify-content: space-between; gap: 24px; align-items: flex-end; padding: 18px 28px 12px; border-bottom: 1px solid #d4d4d4; }
+  h1 { margin: 0; font-size: 28px; font-weight: 700; }
+  p { margin: 4px 0 0; color: #333; }
+  .meta { color: #555; font-size: 13px; text-align: right; }
+  main { display: grid; grid-template-columns: 380px 1fr; gap: 28px; padding: 18px 28px 28px; }
+  label { display: block; font-size: 12px; letter-spacing: 0.04em; color: #555; margin: 10px 0 4px; }
+  input { width: 100%; border: 1px solid #111; padding: 8px 10px; font: 15px "Segoe UI", sans-serif; }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+  button { background: #fff; color: #111; border: 1px solid #111; padding: 8px 10px; font: 14px "Segoe UI", sans-serif; cursor: pointer; }
+  button.primary { background: #111; color: #fff; }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+  .step { border: 1px solid #111; padding: 8px; min-height: 64px; }
+  .step.on { background: #111; color: #fff; }
+  .step b { display: block; font-size: 13px; }
+  .step span { font-size: 12px; color: #555; }
+  .step.on span { color: #ddd; }
+  #state { font-size: 42px; font-weight: 700; margin: 8px 0; letter-spacing: 0.02em; }
+  .line { border: 1px solid #d4d4d4; padding: 8px 10px; margin: 8px 0; font-size: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { border-bottom: 1px solid #d4d4d4; text-align: left; padding: 6px 4px; }
+  th { font-size: 12px; color: #555; font-weight: 600; }
+  ul { margin: 8px 0; padding-left: 18px; }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Ops Monitor</h1>
+    <p>Retry, dead letter, Postgres log, sheet row, Slack or Telegram. $0 when the tokens are blank.</p>
+  </div>
+  <div class="meta" id="meta">v1.0.0</div>
+</header>
+<main>
+  <section>
+    <label for="job">JOB</label>
+    <input id="job" value="nightly-invoice">
+    <label for="event">EVENT ID</label>
+    <input id="event" value="">
+    <div class="buttons">
+      <button class="primary" id="ex-ok" type="button">Success</button>
+      <button id="ex-transient" type="button">Recovers</button>
+      <button id="ex-permanent" type="button">Dead letter</button>
+      <button id="ex-exhausted" type="button">Retries exhausted</button>
+      <button id="ex-critical" type="button">External error</button>
+      <button id="ex-warning" type="button">Warning only</button>
+    </div>
+  </section>
+  <section>
+    <div class="steps">
+      <div class="step" id="s1"><b>1 · Receive</b><span>Webhook or form</span></div>
+      <div class="step" id="s2"><b>2 · Attempt</b><span>Up to 3, with backoff</span></div>
+      <div class="step" id="s3"><b>3 · Sheet</b><span>Postgres outbox</span></div>
+      <div class="step" id="s4"><b>4 · Alert</b><span>Dead letter only</span></div>
+    </div>
+    <div id="state">—</div>
+    <ul id="attempts"></ul>
+    <div class="line" id="sheet">Sheet row appears here.</div>
+    <div class="line" id="alert">Alert appears here.</div>
+    <table>
+      <thead><tr><th>Event</th><th>Attempt</th><th>State</th><th>Backoff</th></tr></thead>
+      <tbody id="recent"></tbody>
+    </table>
+  </section>
+</main>
+<script>
+const meta = document.getElementById("meta");
+const state = document.getElementById("state");
+const attempts = document.getElementById("attempts");
+const sheet = document.getElementById("sheet");
+const alertBox = document.getElementById("alert");
+const recent = document.getElementById("recent");
+function setSteps(on) {
+  ["s1", "s2", "s3", "s4"].forEach((id, i) => document.getElementById(id).classList.toggle("on", i < on));
+}
+async function refresh() {
+  const res = await fetch("/api/health");
+  const health = await res.json();
+  meta.textContent = "v" + health.version + " · postgres " + health.postgres + " · sheet " + health.sheet + " · slack " + health.slack + " · telegram " + health.telegram;
+  const log = await fetch("/api/events").then((r) => r.json());
+  recent.innerHTML = "";
+  (log.events || []).forEach((row) => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = "<td>" + row.event_id + "</td><td>" + row.attempt + "</td><td>" + row.state + "</td><td>" + row.backoff_ms + " ms</td>";
+    recent.appendChild(tr);
+  });
+}
+function show(data) {
+  setSteps(data.alert && data.alert.posted ? 4 : 3);
+  state.textContent = (data.state || "INVALID").toUpperCase();
+  attempts.innerHTML = "";
+  (data.attempts || []).forEach((row) => {
+    const li = document.createElement("li");
+    li.textContent = "Attempt " + row.attempt + " · " + row.state + " · " + (row.error_class || "ok") + " · backoff " + row.backoff_ms + " ms · " + row.message;
+    attempts.appendChild(li);
+  });
+  if (data.errors) {
+    attempts.innerHTML = "<li>" + data.errors.join("; ") + "</li>";
+  }
+  const sheetRow = data.sheet || {};
+  sheet.textContent = sheetRow.event_id
+    ? "Sheet " + sheetRow.action + " · " + sheetRow.destination + " · " + sheetRow.state + " · " + sheetRow.attempts + " attempt(s)"
+    : "No sheet row.";
+  const alertRow = data.alert || {};
+  alertBox.textContent = alertRow.posted
+    ? "Alert posted · " + alertRow.destination + " · " + (alertRow.channels || []).join(", ")
+    : "Alert not sent. Destination " + (alertRow.destination || "skipped") + ".";
+}
+async function post(url, body) {
+  setSteps(1);
+  state.textContent = "…";
+  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const data = await res.json();
+  show(data);
+  refresh();
+}
+function stamp(prefix) {
+  const id = prefix + "-" + Date.now();
+  document.getElementById("event").value = id;
+  return id;
+}
+document.getElementById("ex-ok").onclick = () => {
+  document.getElementById("job").value = "nightly-invoice";
+  post("/api/jobs/run-and-route", { event_id: stamp("ok"), job_name: "nightly-invoice", scenario: "ok", source: "form" });
+};
+document.getElementById("ex-transient").onclick = () => {
+  document.getElementById("job").value = "webhook-replay";
+  post("/api/jobs/run-and-route", { event_id: stamp("transient"), job_name: "webhook-replay", scenario: "transient", source: "form" });
+};
+document.getElementById("ex-permanent").onclick = () => {
+  document.getElementById("job").value = "bad-payload";
+  post("/api/jobs/run-and-route", { event_id: stamp("permanent"), job_name: "bad-payload", scenario: "permanent", source: "form" });
+};
+document.getElementById("ex-exhausted").onclick = () => {
+  document.getElementById("job").value = "vendor-sync";
+  post("/api/jobs/run-and-route", { event_id: stamp("exhausted"), job_name: "vendor-sync", scenario: "exhausted", source: "form" });
+};
+document.getElementById("ex-critical").onclick = () => {
+  document.getElementById("job").value = "billing-hook";
+  post("/api/errors-and-route", { event_id: stamp("critical"), job_name: "billing-hook", severity: "critical", message: "payment provider returned 503", source: "form" });
+};
+document.getElementById("ex-warning").onclick = () => {
+  document.getElementById("job").value = "disk-space";
+  post("/api/errors-and-route", { event_id: stamp("warning"), job_name: "disk-space", severity: "warning", message: "disk at 80 percent", source: "form" });
+};
+refresh();
+</script>
+</body>
+</html>

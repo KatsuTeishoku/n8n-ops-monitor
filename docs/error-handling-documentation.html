@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Error Handling and Monitoring — Documentation</title>
+<style>
+  @page { size: A4; margin: 16mm 16mm 18mm 16mm; }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: Calibri, "Segoe UI", Helvetica, Arial, sans-serif; color: #111; background: #fff; font-size: 11pt; line-height: 1.45; }
+  h1 { font-size: 22pt; line-height: 1.15; margin: 0 0 8px; }
+  h2 { font-size: 15pt; margin: 0 0 8px; border-bottom: 2px solid #111; page-break-after: avoid; }
+  h3 { font-size: 12pt; margin: 14px 0 4px; page-break-after: avoid; }
+  p { margin: 0 0 8px; }
+  ul, ol { margin: 0 0 8px; padding-left: 18px; }
+  li { margin: 0 0 3px; }
+  code, pre { font-family: Consolas, "Courier New", monospace; font-size: 9pt; }
+  pre { background: #f4f4f4; border: 1px solid #ccc; padding: 8px 10px; white-space: pre-wrap; word-break: break-word; margin: 0 0 10px; }
+  table { width: 100%; border-collapse: collapse; margin: 6px 0 12px; page-break-inside: avoid; }
+  th, td { border: 1px solid #222; padding: 4px 6px; vertical-align: top; text-align: left; font-size: 10pt; }
+  th { background: #111; color: #fff; }
+  .cover { page-break-after: always; }
+  .rule { width: 72px; height: 8px; background: #111; margin: 18px 0; }
+  .meta { color: #333; font-size: 12pt; }
+  .section { page-break-before: always; }
+  figure { margin: 8px 0 12px; page-break-inside: avoid; }
+  figure img { width: 100%; height: auto; border: 1px solid #ccc; }
+  figcaption { font-size: 9.5pt; color: #333; margin-top: 4px; }
+  .small { font-size: 10pt; color: #333; }
+</style>
+</head>
+<body>
+<section class="cover">
+  <p class="meta">Project 6 · Version 1.0.0 · 15 December 2026</p>
+  <div class="rule"></div>
+  <h1>Error Handling and Monitoring</h1>
+  <p style="font-size:14pt;max-width:160mm">Retries, a Postgres log, a sheet row, and a Slack or Telegram alert. Self-hosted on Windows 11 with Docker and n8n. Software cost $0.</p>
+  <p class="meta">Jhaycee Anthony P. Acain</p>
+  <p>Repository: <code>n8n-ops-monitor</code></p>
+  <p>Measured on this PC against n8n 3.5.8 at <code>https://localhost:8443</code> and the monitor at <code>http://127.0.0.1:8098</code>.</p>
+  <table>
+    <tr><th>Check</th><th>Result</th></tr>
+    <tr><td>Unit tests in the container</td><td>10 / 10</td></tr>
+    <tr><td>HTTP suite</td><td>16 / 16</td></tr>
+    <tr><td>n8n webhooks through Caddy</td><td>7 / 7</td></tr>
+    <tr><td>Security scan of the repo</td><td>10 / 10</td></tr>
+    <tr><td>Success path</td><td>31.11 ms, one attempt, no alert</td></tr>
+  </table>
+  <p class="small">Live Slack, Telegram, and Google Sheets were not called. Tokens were left empty on purpose. The verified path stores the same payloads in Postgres.</p>
+</section>
+
+<section class="section">
+  <h2>1. Purpose</h2>
+  <p>A job fails in production and the only record is a container log that nobody is watching. This workflow makes the failure a row, retries the failures that are worth retrying, and pages a person only when the job is dead.</p>
+  <p>Every attempt is stored in Postgres 16. A terminal event also becomes one sheet row. A dead letter is sent to Slack or Telegram when those settings exist. With the settings blank, the same text is stored locally. The workflow file contains no tokens.</p>
+</section>
+
+<section class="section">
+  <h2>2. Prerequisites</h2>
+  <table>
+    <tr><th>Item</th><th>Used here</th><th>Why</th></tr>
+    <tr><td>Windows 11 64-bit</td><td>This PC</td><td>Docker Desktop’s WSL2 backend</td></tr>
+    <tr><td>Docker Desktop</td><td>Compose v2</td><td>Builds <code>ops-app</code> and runs Postgres</td></tr>
+    <tr><td>Project 1 self-hosted n8n</td><td>n8n 3.5.8, Postgres 16, Caddy, <code>https://localhost:8443</code></td><td>Hosts the webhooks</td></tr>
+    <tr><td>PowerShell 5.1 or 7</td><td>Windows PowerShell</td><td><code>scripts\windows\*.ps1</code></td></tr>
+    <tr><td>Disk</td><td>App image 211 MB, Postgres image 415 MB</td><td>The Postgres image is the one Project 1 already pulled</td></tr>
+    <tr><td>Optional</td><td>Slack webhook, Telegram bot, Apps Script web app</td><td>Live chat and a real sheet. Not required to verify</td></tr>
+  </table>
+  <p>Not required: a paid n8n plan, a paid database, or a paid Slack or Telegram plan. Python on the host is not required. The unit tests run inside the container.</p>
+</section>
+
+<section class="section">
+  <h2>3. Start it on Windows 11</h2>
+  <p>Docker Desktop must already be running, and the Project 1 n8n stack must already be up. From the <code>n8n-ops-monitor</code> folder:</p>
+  <pre>powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\windows\setup.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\windows\start.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\windows\verify.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\windows\connect-n8n.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\windows\import-workflow.ps1
+powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\windows\test-n8n-webhook.ps1</pre>
+  <p><code>setup.ps1</code> copies <code>.env.example</code> to <code>.env</code> once. It does not overwrite an existing file. Leave the Slack, Telegram, and Sheets values empty to stay on the local sink.</p>
+  <p><code>start.ps1</code> waits until <code>ops-app</code> is healthy. Postgres is not published to the host. Open the form at <code>http://localhost:8098</code>. The webhooks are <code>https://localhost:8443/webhook/ops-job</code> and <code>https://localhost:8443/webhook/ops-error</code>.</p>
+  <p>Stop and keep data: <code>.\scripts\windows\stop.ps1</code>. Remove containers: <code>.\scripts\windows\stop.ps1 -Down</code>. Delete the database volume: <code>.\scripts\windows\stop.ps1 -Purge</code>.</p>
+  <h3>One job from PowerShell</h3>
+  <pre>curl.exe -k -X POST https://localhost:8443/webhook/ops-job -H "Content-Type: application/json" -d "{\"event_id\":\"demo-ok-1\",\"job_name\":\"nightly-invoice\",\"scenario\":\"ok\",\"source\":\"curl\"}"</pre>
+</section>
+
+<section class="section">
+  <h2>4. How it works</h2>
+  <p>n8n receives the JSON body and posts it to <code>http://ops-app:8098</code>. The app returns HTTP 200 even when the body is invalid, so the Switch node can branch. Invalid events then answer the webhook with HTTP 422.</p>
+  <pre>POST /webhook/ops-job
+    -&gt; POST /api/jobs/run
+         attempt 1..3, one Postgres row each time
+         transient errors wait 100 ms, then 250 ms
+         permanent errors stop on attempt 1
+    -&gt; Switch
+         succeeded -&gt; sheet row -&gt; HTTP 200, no alert
+         dead      -&gt; sheet row -&gt; alert -&gt; HTTP 200
+         invalid   -&gt; HTTP 422
+
+POST /webhook/ops-error
+    -&gt; POST /api/errors          (one row, no retry)
+    -&gt; noted (info, warning) -&gt; sheet row, no alert
+    -&gt; dead  (error, critical) -&gt; sheet row + alert</pre>
+  <p>The attempt row is written before the sheet node runs. A crash after attempt 1 still leaves that row. The same event id returns the stored result, so a transport retry from n8n (<code>retryOnFail</code>, two tries) does not duplicate the sheet or the alert. That transport retry is a different layer from the three-attempt job policy.</p>
+  <p><code>ops-app</code> listens on <code>127.0.0.1:8098</code>, drops all capabilities, and runs as uid 10001. n8n reaches it by joining <code>ops-monitor_ops_internal_net</code>. <code>connect-n8n.ps1</code> does that join. Recreating the n8n container drops it.</p>
+  <figure>
+    <img src="diagrams/ops-monitor-workflow.png" alt="n8n workflow diagram">
+    <figcaption>Figure 1. Workflow <code>opsmon000000001</code>. Eighteen nodes. Alerts are wired only from the dead-letter branches.</figcaption>
+  </figure>
+  <figure>
+    <img src="diagrams/windows11-architecture.png" alt="Windows 11 architecture diagram">
+    <figcaption>Figure 2. Windows 11, the Project 1 n8n stack, this project’s app and Postgres, and the optional live sinks.</figcaption>
+  </figure>
+</section>
+
+<section class="section">
+  <h2>5. Rules</h2>
+  <table>
+    <tr><th>Situation</th><th>What happens</th></tr>
+    <tr><td><code>scenario: ok</code></td><td>One attempt, <code>succeeded</code>, no alert.</td></tr>
+    <tr><td><code>scenario: transient</code></td><td>Timeout, wait 100 ms, timeout, wait 250 ms, then success. No alert.</td></tr>
+    <tr><td><code>scenario: permanent</code></td><td>Validation error. Dead letter on attempt 1. Alert.</td></tr>
+    <tr><td><code>scenario: exhausted</code></td><td>Rate limit three times. Dead letter. Alert.</td></tr>
+    <tr><td>Unknown error class</td><td>Treated as permanent, so a new failure cannot retry forever.</td></tr>
+    <tr><td>Ingest <code>info</code> or <code>warning</code></td><td>One row, state <code>noted</code>, no alert.</td></tr>
+    <tr><td>Ingest <code>error</code> or <code>critical</code></td><td>One row, state <code>dead</code>, alert. This path does not retry, because the caller already failed.</td></tr>
+    <tr><td>Same <code>event_id</code> again</td><td>The stored result is returned. The sheet row and the alert are not duplicated.</td></tr>
+    <tr><td>Same id on the other endpoint</td><td>Rejected. A job id cannot be reused as an ingest id.</td></tr>
+  </table>
+  <p>Slack is accepted only at <code>https://hooks.slack.com/services/...</code>. Telegram is called only at <code>https://api.telegram.org</code>. A sheet webhook is accepted only at <code>https://script.google.com</code>. Any other host is rejected, and the row still stays in Postgres.</p>
+</section>
+
+<section class="section">
+  <h2>6. Results and interpretation</h2>
+  <p>All figures below were measured on this PC on 15 December 2026. Evidence files are in <code>test-evidence/</code>.</p>
+  <h3>App</h3>
+  <table>
+    <tr><th>Check</th><th>Result</th></tr>
+    <tr><td>Unit tests</td><td>10 / 10</td></tr>
+    <tr><td>HTTP checks</td><td>16 / 16</td></tr>
+    <tr><td>Success, <code>nightly-invoice</code></td><td>31.11 ms, 1 attempt, alert skipped</td></tr>
+    <tr><td>Transient, <code>webhook-replay</code></td><td>383.52 ms, states retrying, retrying, succeeded, backoff 100, 250, 0</td></tr>
+    <tr><td>Permanent, <code>bad-payload</code></td><td>43.21 ms, dead on attempt 1, mock alert</td></tr>
+    <tr><td>Exhausted, <code>vendor-sync</code></td><td>404.4 ms, three attempts, then a mock alert</td></tr>
+    <tr><td>Replay of the success</td><td><code>replayed: true</code>, sheet action <code>existing</code></td></tr>
+    <tr><td>Invalid body on the demo route</td><td>HTTP 422</td></tr>
+    <tr><td>Invalid body on <code>/api/jobs/run</code></td><td>HTTP 200 with <code>status: invalid</code></td></tr>
+    <tr><td>Body over 20,000 bytes</td><td>HTTP 413</td></tr>
+    <tr><td>Critical ingest</td><td>47.85 ms, 1 row, mock alert</td></tr>
+    <tr><td>Warning ingest</td><td>31.87 ms, state <code>noted</code>, alert skipped</td></tr>
+    <tr><td>Log after the suite</td><td>10 attempts: 2 succeeded, 4 retrying, 3 dead, 1 noted. 6 sheet rows. 3 alerts posted</td></tr>
+  </table>
+  <p>The 350 ms inside the transient and exhausted timings is the published backoff, not database time. Success at 31.11 ms and the permanent failure at 43.21 ms did not wait. Replaying an event did not add a row.</p>
+  <h3>n8n</h3>
+  <table>
+    <tr><th>Call</th><th>HTTP</th><th>Time</th><th>What happened</th></tr>
+    <tr><td>Success</td><td>200</td><td>1,216.5 ms</td><td>1 attempt, sheet created, alert skipped. First call after publish.</td></tr>
+    <tr><td>Transient</td><td>200</td><td>1,436.1 ms</td><td>3 attempts stored in Postgres, alert skipped</td></tr>
+    <tr><td>Dead letter</td><td>200</td><td>501.5 ms</td><td>Alert posted, destination mock</td></tr>
+    <tr><td>Replay of that dead letter</td><td>200</td><td>—</td><td>Sheet <code>existing</code>, alert <code>replayed</code></td></tr>
+    <tr><td>Invalid job</td><td>422</td><td>312.1 ms</td><td>Nothing written</td></tr>
+    <tr><td>External critical</td><td>200</td><td>398.2 ms</td><td>Alert posted</td></tr>
+    <tr><td>Warning</td><td>200</td><td>250.4 ms</td><td>State <code>noted</code>, alert skipped</td></tr>
+  </table>
+  <p>The first webhook was slower because that call also registered the new path. Later calls were 250–502 ms, plus the backoff on the transient job. The app’s permanent failure was 43.21 ms. The same case through n8n was 501.5 ms. That gap is the workflow, the sheet node, and the alert node.</p>
+  <h3>What was not measured</h3>
+  <p>No request was sent to Slack, Telegram, or Google. Health reported <code>sheet: mock</code>, <code>slack: mock</code>, and <code>telegram: mock</code>. A live webhook can still reject a payload. The row remains in Postgres, and the token is not included in the error.</p>
+</section>
+
+<section class="section">
+  <h2>7. Practical use</h2>
+  <p>Point a cron job or another workflow at <code>/webhook/ops-job</code>.</p>
+  <ul>
+    <li><strong>nightly-invoice</strong>, scenario <code>ok</code>. One row. The channel stays quiet. 31.11 ms on the app.</li>
+    <li><strong>webhook-replay</strong> times out twice and then succeeds. Three attempts, backoff 100 ms then 250 ms, no alert. 383.52 ms.</li>
+    <li><strong>bad-payload</strong> fails schema. Dead letter on attempt 1. Alert. 43.21 ms.</li>
+    <li><strong>vendor-sync</strong> keeps returning rate limit. Three attempts, then an alert. 404.4 ms.</li>
+    <li><strong>billing-hook</strong> posts a critical error to <code>/webhook/ops-error</code>. One row, no retry, alert. 47.85 ms on the app, 398.2 ms through n8n.</li>
+    <li><strong>disk-space</strong> posts a warning. It is stored as <code>noted</code> and does not page. 31.87 ms.</li>
+  </ul>
+  <p>To use a real channel: set <code>SLACK_WEBHOOK_URL</code>, or <code>TELEGRAM_BOT_TOKEN</code> plus <code>TELEGRAM_CHAT_ID</code>, or a <code>SHEETS_WEBHOOK_URL</code> on <code>script.google.com</code>. Then <code>docker compose up -d</code>. When more than one chat destination is set, both are called. The verified run had neither, so each dead letter produced one mock alert row.</p>
+  <p>The portfolio recording is <code>demo/demo.mp4</code> and <code>demo/demo.gif</code>. The form calls the same API the workflow calls, on port 8098, so the recording does not depend on the self-signed certificate.</p>
+</section>
+
+<section class="section">
+  <h2>8. Pros, cons, and limitations</h2>
+  <h3>Pros</h3>
+  <ul>
+    <li>Failures, retries, and the final state are rows you can query.</li>
+    <li>Transient errors are retried. Permanent errors and unknown error classes are not.</li>
+    <li>The channel is paged on a dead letter, not on every retry.</li>
+    <li>Posting the same event id twice does not double the sheet row or the alert.</li>
+    <li>Warnings are stored and stay quiet.</li>
+    <li>It runs on the Project 1 stack, on Windows 11, with no paid API.</li>
+  </ul>
+  <h3>Cons and limitations</h3>
+  <ul>
+    <li>The backoff is applied inside the HTTP request. 100 ms and 250 ms are short on purpose. A retry that should wait minutes belongs on an n8n Wait node.</li>
+    <li>n8n also retries the HTTP call itself twice if the connection fails. That is a transport retry. The job retry is the three-attempt policy.</li>
+    <li>Live Slack, Telegram, and Google Sheets were not called in this run.</li>
+    <li>The sheet outbox is one row per event. A live Apps Script webhook receives that same JSON object.</li>
+    <li>There is no paging rotation and no quiet hours.</li>
+    <li>n8n 3.5.8 prints a compatibility note about Postgres 16 for its own database. This project’s log database is separate and is not published.</li>
+  </ul>
+</section>
+
+<section class="section">
+  <h2>9. Hardware and cost</h2>
+  <table>
+    <tr><th></th><th>Minimum</th><th>Recommended</th><th>Measured on this run</th></tr>
+    <tr><td>RAM</td><td>4 GB for this stack beside Project 1</td><td>8 GB</td><td><code>ops-app</code> 41.4 MiB / 256 MiB; <code>ops-postgres</code> 32.3 MiB / 256 MiB; n8n 404 MiB; n8n Postgres 38.3 MiB; Caddy 41.4 MiB</td></tr>
+    <tr><td>CPU</td><td>2 cores</td><td>4 cores</td><td>Success route 31 ms. A full retry costs the 350 ms backoff</td></tr>
+    <tr><td>Disk</td><td>2 GB free</td><td>5 GB free</td><td>App image 211 MB. Postgres image 415 MB, already on this PC from Project 1</td></tr>
+    <tr><td>GPU</td><td>None</td><td>None</td><td>This project does not load a model</td></tr>
+    <tr><td>Monthly software</td><td>$0</td><td>$0</td><td>Postgres, self-hosted n8n, Slack free webhook, Telegram bot, Apps Script. Electricity only</td></tr>
+  </table>
+  <p>Pinned images: <code>python:3.12-slim</code> at <code>sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016</code> (Python 3.12.16 in the container) and <code>postgres:16-alpine</code> at <code>sha256:38fc304aa5b136f221507ef048367b45c83eb46f171b72bb944de128966a79d6</code> (PostgreSQL 16.16). n8n is 3.5.8 from Project 1. The app packages are FastAPI 0.115.6, Uvicorn 0.32.1, httpx 0.27.2, and psycopg 3.2.3.</p>
+</section>
+
+<section class="section">
+  <h2>10. Security and secrets checklist</h2>
+  <p>A fresh clone binds to <code>127.0.0.1</code> and sends alerts only to the local database. Postgres has no host port.</p>
+  <table>
+    <tr><th>Check</th><th>What good looks like</th></tr>
+    <tr><td>Bind address</td><td><code>BIND_ADDR=127.0.0.1</code>. Do not publish 8098 on a public interface.</td></tr>
+    <tr><td>Postgres</td><td>No host port. Password only in <code>.env</code>.</td></tr>
+    <tr><td>Secrets file</td><td><code>.env</code> is gitignored.</td></tr>
+    <tr><td>Slack</td><td><code>https://hooks.slack.com/services/...</code> only.</td></tr>
+    <tr><td>Telegram</td><td>Token and chat id only in <code>.env</code>. Calls only <code>api.telegram.org</code>.</td></tr>
+    <tr><td>Sheets</td><td><code>https://script.google.com/...</code> only. A rejected URL still keeps the row.</td></tr>
+    <tr><td>API key</td><td>Set <code>OPS_API_KEY</code> and send <code>X-API-Key</code> if anything other than this PC can reach the port. The workflow forwards the header.</td></tr>
+    <tr><td>Reset</td><td><code>ALLOW_RESET=1</code> on this local stack. Set it to <code>0</code> if the port is reachable beyond localhost.</td></tr>
+    <tr><td>Image</td><td>Capabilities dropped, <code>no-new-privileges</code>, uid 10001.</td></tr>
+    <tr><td>Logs</td><td>The Slack URL and the Telegram token are not logged. Errors returned to the caller are scrubbed.</td></tr>
+  </table>
+  <p><code>scripts/security-scan.py</code> passed 10 of 10 checks: no token patterns in the workflow, Postgres not published, bind on localhost, and the three hosts pinned in code.</p>
+</section>
+
+<section class="section">
+  <h2>11. Troubleshooting and FAQ</h2>
+  <p><strong><code>docker</code> is not recognized.</strong> Start Docker Desktop and open a new PowerShell window.</p>
+  <p><strong><code>start.ps1</code> says a positional parameter cannot be found.</strong> Run the file. The scripts call <code>docker.exe</code> so <code>-d</code> and <code>--build</code> are not treated as PowerShell switches.</p>
+  <p><strong>Port 8098 is in use.</strong> Change <code>APP_PORT</code> in <code>.env</code>. Postgres is not published, so it does not compete with Project 1.</p>
+  <p><strong><code>ops-app</code> stays unhealthy.</strong> <code>docker compose logs ops-app</code>. The app retries the schema for 30 seconds while Postgres starts.</p>
+  <p><strong>Webhook returns 404.</strong> Re-run <code>import-workflow.ps1</code>. The test retries a 404 five times.</p>
+  <p><strong>Webhook hangs.</strong> Re-run <code>connect-n8n.ps1</code>. The network join is lost if the n8n container is recreated.</p>
+  <p><strong>n8n says Postgres 16 is outside the supported range.</strong> That line is about n8n’s own database. This project’s log database is a separate container on Postgres 16.16.</p>
+  <p><strong>Alerts say <code>destination: mock</code>.</strong> The Slack and Telegram settings are empty. That is the verified default.</p>
+  <p><strong>A warning never reaches Slack.</strong> Info and warning are state <code>noted</code>. Error, critical, and job dead letters alert.</p>
+  <p><strong>A second post did not add a row.</strong> The event id is an idempotency key. Use a new id for a new failure.</p>
+  <p><strong>Does this need a paid plan?</strong> No. With the tokens blank, the project still runs and records what it would have sent.</p>
+  <p><strong>Where is the database?</strong> Docker volume <code>ops-monitor_ops_pg</code>, database <code>ops</code>. <code>stop.ps1 -Purge</code> deletes it.</p>
+  <p><strong>Can a public site post here?</strong> Only after <code>OPS_API_KEY</code> is set, <code>ALLOW_RESET=0</code>, and a real TLS proxy is in front. The published port is for localhost.</p>
+</section>
+
+<section class="section">
+  <h2>12. Version and changelog</h2>
+  <p>The version matches <code>version</code> from <code>GET /api/health</code>. This release is <strong>1.0.0</strong>, dated 15 December 2026.</p>
+  <ul>
+    <li>Two webhooks: <code>ops-job</code> runs the retry policy, <code>ops-error</code> ingests an external failure.</li>
+    <li>Postgres 16 stores every attempt, one sheet row per event, and one alert per channel.</li>
+    <li>Transient errors wait 100 ms, then 250 ms, up to 3 attempts. Permanent and unknown errors dead-letter immediately.</li>
+    <li>Slack, Telegram, and an Apps Script sheet are used when configured. Empty settings store the same payloads locally.</li>
+    <li>Alerts fire for a dead letter only.</li>
+    <li>Repeating an event id does not duplicate the sheet row or the alert.</li>
+  </ul>
+</section>
+
+<section class="section">
+  <h2>13. Potential and next steps</h2>
+  <ol>
+    <li>Move a long backoff onto an n8n Wait node so a 15-minute retry does not hold an execution open.</li>
+    <li>Register this workflow as the error workflow for the other projects, so an uncaught n8n failure lands in the same log.</li>
+    <li>A retention job that deletes attempts older than 30 days.</li>
+    <li>Quiet hours, or a second channel that only receives <code>critical</code>.</li>
+    <li>One real Slack or Telegram send. The host checks stay the same.</li>
+  </ol>
+  <p>A paid error-tracking service is not a next step. The log this project needed fits in the Postgres instance already on the machine.</p>
+  <p class="small">Error Handling and Monitoring · version 1.0.0 · Jhaycee Anthony P. Acain · 15 December 2026.</p>
+</section>
+</body>
+</html>

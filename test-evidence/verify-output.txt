@@ -1,0 +1,39 @@
+== unit tests inside ops-app ==
+test_empty_settings_use_the_mock_sink (test_alerts.AlertTests.test_empty_settings_use_the_mock_sink) ... ok
+test_scrub_removes_a_bot_token_and_a_slack_path (test_alerts.AlertTests.test_scrub_removes_a_bot_token_and_a_slack_path) ... ok
+test_slack_host_is_fixed (test_alerts.AlertTests.test_slack_host_is_fixed) ... ok
+test_telegram_and_sheets_hosts (test_alerts.AlertTests.test_telegram_and_sheets_hosts) ... ok
+test_ingest_alerts_only_for_error_and_critical (test_policy.PolicyTests.test_ingest_alerts_only_for_error_and_critical) ... ok
+test_plans_match_the_published_rules (test_policy.PolicyTests.test_plans_match_the_published_rules) ... ok
+test_third_transient_is_dead (test_policy.PolicyTests.test_third_transient_is_dead) ... ok
+test_unknown_error_does_not_retry (test_policy.PolicyTests.test_unknown_error_does_not_retry) ... ok
+test_validation (test_policy.PolicyTests.test_validation) ... ok
+test_graph_is_closed_and_has_no_secrets (test_workflow.WorkflowTests.test_graph_is_closed_and_has_no_secrets) ... ok
+
+----------------------------------------------------------------------
+Ran 10 tests in 0.002s
+
+OK
+unit tests: PASS
+== HTTP suite ==
+  [PASS] health is ok  (HTTP 200 1.0.0)
+  [PASS] reset allowed on this local stack  (HTTP 200)
+  [PASS] A success is one attempt and no alert  (HTTP 200 attempts=1 alert=skipped 31.11 ms)
+  [PASS] B transient retries twice then succeeds  (HTTP 200 states=['retrying', 'retrying', 'succeeded'] backoff=[100, 250, 0] 383.52 ms)
+  [PASS] C permanent failure is a dead letter and one alert  (HTTP 200 state=dead alert=mock 43.21 ms)
+  [PASS] D rate limit exhausts three attempts then alerts  (HTTP 200 attempts=3 404.4 ms)
+  [PASS] A replay does not add an attempt or a sheet row  (HTTP 200 replayed=True sheet=existing 22.25 ms)
+  [PASS] invalid job on the demo route is HTTP 422  (HTTP 422)
+  [PASS] invalid job on /api/jobs/run stays HTTP 200  (HTTP 200 status=invalid)
+  [PASS] oversized body is HTTP 413  (HTTP 413)
+  [PASS] E critical ingest alerts once and does not retry  (HTTP 200 attempts=1 47.85 ms)
+  [PASS] F warning is logged and does not alert  (HTTP 200 state=noted 31.87 ms)
+  [PASS] F replay stays one row  (HTTP 200)
+  [PASS] job event id cannot be reused as an ingest  (HTTP 200 status=invalid)
+  [PASS] stats match the scripted events  ({"attempts":10,"by_state":{"retrying":4,"dead":3,"noted":1,"succeeded":2},"events":6,"dead_events":3,"sheet_rows":6,"alerts":3,"alerts_posted":3})
+  [PASS] B is stored as three attempts  (HTTP 200 count=3)
+== RESULT: 16/16 passed, 0 failed ==
+VERIFY_JSON:{"base":"http://127.0.0.1:8098","passed":16,"failed":0,"total":16,"timings_ms":{"ok":31.11,"transient":383.52,"permanent":43.21,"exhausted":404.4,"critical":47.85,"warning":31.87},"health":{"status":"ok","version":"1.0.0","postgres":"up","sheet":"mock","slack":"mock","telegram":"mock","max_attempts":3,"backoff_ms":[100,250]},"stats":{"attempts":10,"by_state":{"retrying":4,"dead":3,"noted":1,"succeeded":2},"events":6,"dead_events":3,"sheet_rows":6,"alerts":3,"alerts_posted":3},"checks":[{"name":"health is ok","ok":true,"detail":"HTTP 200 1.0.0"},{"name":"reset allowed on this local stack","ok":true,"detail":"HTTP 200"},{"name":"A success is one attempt and no alert","ok":true,"detail":"HTTP 200 attempts=1 alert=skipped 31.11 ms"},{"name":"B transient retries twice then succeeds","ok":true,"detail":"HTTP 200 states=['retrying', 'retrying', 'succeeded'] backoff=[100, 250, 0] 383.52 ms"},{"name":"C permanent failure is a dead letter and one alert","ok":true,"detail":"HTTP 200 state=dead alert=mock 43.21 ms"},{"name":"D rate limit exhausts three attempts then alerts","ok":true,"detail":"HTTP 200 attempts=3 404.4 ms"},{"name":"A replay does not add an attempt or a sheet row","ok":true,"detail":"HTTP 200 replayed=True sheet=existing 22.25 ms"},{"name":"invalid job on the demo route is HTTP 422","ok":true,"detail":"HTTP 422"},{"name":"invalid job on /api/jobs/run stays HTTP 200","ok":true,"detail":"HTTP 200 status=invalid"},{"name":"oversized body is HTTP 413","ok":true,"detail":"HTTP 413"},{"name":"E critical ingest alerts once and does not retry","ok":true,"detail":"HTTP 200 attempts=1 47.85 ms"},{"name":"F warning is logged and does not alert","ok":true,"detail":"HTTP 200 state=noted 31.87 ms"},{"name":"F replay stays one row","ok":true,"detail":"HTTP 200"},{"name":"job event id cannot be reused as an ingest","ok":true,"detail":"HTTP 200 status=invalid"},{"name":"stats match the scripted events","ok":true,"detail":"{\"attempts\":10,\"by_state\":{\"retrying\":4,\"dead\":3,\"noted\":1,\"succeeded\":2},\"events\":6,\"dead_events\":3,\"sheet_rows\":6,\"alerts\":3,\"alerts_posted\":3}"},{"name":"B is stored as three attempts","ok":true,"detail":"HTTP 200 count=3"}]}
+http suite: PASS
+host port http://127.0.0.1:8098/livez : HTTP 200 PASS
+== RESULT: PASS ==

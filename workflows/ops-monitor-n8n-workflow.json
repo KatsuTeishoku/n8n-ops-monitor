@@ -1,0 +1,320 @@
+{
+  "name": "Error Handling and Monitoring",
+  "id": "opsmon000000001",
+  "active": false,
+  "settings": { "executionOrder": "v1" },
+  "meta": {
+    "note": "ops-job runs the retry policy. ops-error ingests an external failure. Both write a sheet row. Alerts fire only for a dead letter. URL http://ops-app:8098 requires the n8n container on ops-monitor_ops_internal_net (scripts/windows/connect-n8n.ps1)."
+  },
+  "nodes": [
+    {
+      "parameters": { "httpMethod": "POST", "path": "ops-job", "responseMode": "responseNode", "options": {} },
+      "id": "a2000000-0000-4000-8000-000000000001",
+      "name": "Webhook: Run job",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 220],
+      "webhookId": "b2000000-0000-4000-8000-000000000001"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://ops-app:8098/api/jobs/run",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "X-API-Key", "value": "={{ $('Webhook: Run job').first().json.headers['x-api-key'] || '' }}" }] },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": { "timeout": 30000 }
+      },
+      "id": "a2000000-0000-4000-8000-000000000002",
+      "name": "HTTP: Run job",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 220],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": { "options": { "caseSensitive": true, "typeValidation": "loose" }, "combinator": "and", "conditions": [{ "leftValue": "={{ $json.status }}", "rightValue": "invalid", "operator": { "type": "string", "operation": "equals" } }] },
+              "renameOutput": true,
+              "outputKey": "invalid"
+            },
+            {
+              "conditions": { "options": { "caseSensitive": true, "typeValidation": "loose" }, "combinator": "and", "conditions": [{ "leftValue": "={{ $json.state || '' }}", "rightValue": "succeeded", "operator": { "type": "string", "operation": "equals" } }] },
+              "renameOutput": true,
+              "outputKey": "succeeded"
+            },
+            {
+              "conditions": { "options": { "caseSensitive": true, "typeValidation": "loose" }, "combinator": "and", "conditions": [{ "leftValue": "={{ $json.state || '' }}", "rightValue": "dead", "operator": { "type": "string", "operation": "equals" } }] },
+              "renameOutput": true,
+              "outputKey": "dead"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a2000000-0000-4000-8000-000000000003",
+      "name": "Switch: Job result",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [740, 220]
+    },
+    {
+      "parameters": { "respondWith": "json", "responseBody": "={{ JSON.stringify({ status: 'invalid', errors: $json.errors || [] }) }}", "options": { "responseCode": 422 } },
+      "id": "a2000000-0000-4000-8000-000000000004",
+      "name": "Respond: Invalid job",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1020, 40]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://ops-app:8098/api/sheet",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "X-API-Key", "value": "={{ $('Webhook: Run job').first().json.headers['x-api-key'] || '' }}" }] },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('HTTP: Run job').first().json) }}",
+        "options": { "timeout": 30000 }
+      },
+      "id": "a2000000-0000-4000-8000-000000000005",
+      "name": "HTTP: Sheet (succeeded)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1020, 200]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'logged', state: $('HTTP: Run job').first().json.state, event_id: $('HTTP: Run job').first().json.event_id, attempt_count: $('HTTP: Run job').first().json.attempt_count, replayed: $('HTTP: Run job').first().json.replayed, sheet: $json, alert: { posted: false, destination: 'skipped' } }) }}",
+        "options": { "responseCode": 200 }
+      },
+      "id": "a2000000-0000-4000-8000-000000000006",
+      "name": "Respond: Succeeded",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1280, 200]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://ops-app:8098/api/sheet",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "X-API-Key", "value": "={{ $('Webhook: Run job').first().json.headers['x-api-key'] || '' }}" }] },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('HTTP: Run job').first().json) }}",
+        "options": { "timeout": 30000 }
+      },
+      "id": "a2000000-0000-4000-8000-000000000007",
+      "name": "HTTP: Sheet (dead)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1020, 380]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://ops-app:8098/api/alert",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "X-API-Key", "value": "={{ $('Webhook: Run job').first().json.headers['x-api-key'] || '' }}" }] },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('HTTP: Run job').first().json) }}",
+        "options": { "timeout": 30000 }
+      },
+      "id": "a2000000-0000-4000-8000-000000000008",
+      "name": "HTTP: Alert (dead)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1280, 380]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'logged', state: $('HTTP: Run job').first().json.state, event_id: $('HTTP: Run job').first().json.event_id, attempt_count: $('HTTP: Run job').first().json.attempt_count, replayed: $('HTTP: Run job').first().json.replayed, error_class: $('HTTP: Run job').first().json.error_class, sheet: $('HTTP: Sheet (dead)').first().json, alert: $json }) }}",
+        "options": { "responseCode": 200 }
+      },
+      "id": "a2000000-0000-4000-8000-000000000009",
+      "name": "Respond: Dead letter",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1520, 380]
+    },
+    {
+      "parameters": { "httpMethod": "POST", "path": "ops-error", "responseMode": "responseNode", "options": {} },
+      "id": "a2000000-0000-4000-8000-000000000010",
+      "name": "Webhook: Ingest error",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [240, 680],
+      "webhookId": "b2000000-0000-4000-8000-000000000010"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://ops-app:8098/api/errors",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "X-API-Key", "value": "={{ $('Webhook: Ingest error').first().json.headers['x-api-key'] || '' }}" }] },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}",
+        "options": { "timeout": 30000 }
+      },
+      "id": "a2000000-0000-4000-8000-000000000011",
+      "name": "HTTP: Ingest error",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [480, 680],
+      "retryOnFail": true,
+      "maxTries": 2,
+      "waitBetweenTries": 1000
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": { "options": { "caseSensitive": true, "typeValidation": "loose" }, "combinator": "and", "conditions": [{ "leftValue": "={{ $json.status }}", "rightValue": "invalid", "operator": { "type": "string", "operation": "equals" } }] },
+              "renameOutput": true,
+              "outputKey": "invalid"
+            },
+            {
+              "conditions": { "options": { "caseSensitive": true, "typeValidation": "loose" }, "combinator": "and", "conditions": [{ "leftValue": "={{ $json.state || '' }}", "rightValue": "noted", "operator": { "type": "string", "operation": "equals" } }] },
+              "renameOutput": true,
+              "outputKey": "noted"
+            },
+            {
+              "conditions": { "options": { "caseSensitive": true, "typeValidation": "loose" }, "combinator": "and", "conditions": [{ "leftValue": "={{ $json.state || '' }}", "rightValue": "dead", "operator": { "type": "string", "operation": "equals" } }] },
+              "renameOutput": true,
+              "outputKey": "dead"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "a2000000-0000-4000-8000-000000000012",
+      "name": "Switch: Error severity",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [740, 680]
+    },
+    {
+      "parameters": { "respondWith": "json", "responseBody": "={{ JSON.stringify({ status: 'invalid', errors: $json.errors || [] }) }}", "options": { "responseCode": 422 } },
+      "id": "a2000000-0000-4000-8000-000000000013",
+      "name": "Respond: Invalid error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1020, 540]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://ops-app:8098/api/sheet",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "X-API-Key", "value": "={{ $('Webhook: Ingest error').first().json.headers['x-api-key'] || '' }}" }] },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('HTTP: Ingest error').first().json) }}",
+        "options": { "timeout": 30000 }
+      },
+      "id": "a2000000-0000-4000-8000-000000000014",
+      "name": "HTTP: Sheet (noted)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1020, 660]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'logged', state: $('HTTP: Ingest error').first().json.state, event_id: $('HTTP: Ingest error').first().json.event_id, attempt_count: $('HTTP: Ingest error').first().json.attempt_count, replayed: $('HTTP: Ingest error').first().json.replayed, sheet: $json, alert: { posted: false, destination: 'skipped' } }) }}",
+        "options": { "responseCode": 200 }
+      },
+      "id": "a2000000-0000-4000-8000-000000000015",
+      "name": "Respond: Noted",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1280, 660]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://ops-app:8098/api/sheet",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "X-API-Key", "value": "={{ $('Webhook: Ingest error').first().json.headers['x-api-key'] || '' }}" }] },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('HTTP: Ingest error').first().json) }}",
+        "options": { "timeout": 30000 }
+      },
+      "id": "a2000000-0000-4000-8000-000000000016",
+      "name": "HTTP: Sheet (ingested)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1020, 820]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://ops-app:8098/api/alert",
+        "sendHeaders": true,
+        "headerParameters": { "parameters": [{ "name": "X-API-Key", "value": "={{ $('Webhook: Ingest error').first().json.headers['x-api-key'] || '' }}" }] },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($('HTTP: Ingest error').first().json) }}",
+        "options": { "timeout": 30000 }
+      },
+      "id": "a2000000-0000-4000-8000-000000000017",
+      "name": "HTTP: Alert (ingested)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1280, 820]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ status: 'logged', state: $('HTTP: Ingest error').first().json.state, event_id: $('HTTP: Ingest error').first().json.event_id, attempt_count: $('HTTP: Ingest error').first().json.attempt_count, replayed: $('HTTP: Ingest error').first().json.replayed, error_class: $('HTTP: Ingest error').first().json.error_class, sheet: $('HTTP: Sheet (ingested)').first().json, alert: $json }) }}",
+        "options": { "responseCode": 200 }
+      },
+      "id": "a2000000-0000-4000-8000-000000000018",
+      "name": "Respond: Ingested error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1520, 820]
+    }
+  ],
+  "connections": {
+    "Webhook: Run job": { "main": [[{ "node": "HTTP: Run job", "type": "main", "index": 0 }]] },
+    "HTTP: Run job": { "main": [[{ "node": "Switch: Job result", "type": "main", "index": 0 }]] },
+    "Switch: Job result": {
+      "main": [
+        [{ "node": "Respond: Invalid job", "type": "main", "index": 0 }],
+        [{ "node": "HTTP: Sheet (succeeded)", "type": "main", "index": 0 }],
+        [{ "node": "HTTP: Sheet (dead)", "type": "main", "index": 0 }]
+      ]
+    },
+    "HTTP: Sheet (succeeded)": { "main": [[{ "node": "Respond: Succeeded", "type": "main", "index": 0 }]] },
+    "HTTP: Sheet (dead)": { "main": [[{ "node": "HTTP: Alert (dead)", "type": "main", "index": 0 }]] },
+    "HTTP: Alert (dead)": { "main": [[{ "node": "Respond: Dead letter", "type": "main", "index": 0 }]] },
+    "Webhook: Ingest error": { "main": [[{ "node": "HTTP: Ingest error", "type": "main", "index": 0 }]] },
+    "HTTP: Ingest error": { "main": [[{ "node": "Switch: Error severity", "type": "main", "index": 0 }]] },
+    "Switch: Error severity": {
+      "main": [
+        [{ "node": "Respond: Invalid error", "type": "main", "index": 0 }],
+        [{ "node": "HTTP: Sheet (noted)", "type": "main", "index": 0 }],
+        [{ "node": "HTTP: Sheet (ingested)", "type": "main", "index": 0 }]
+      ]
+    },
+    "HTTP: Sheet (noted)": { "main": [[{ "node": "Respond: Noted", "type": "main", "index": 0 }]] },
+    "HTTP: Sheet (ingested)": { "main": [[{ "node": "HTTP: Alert (ingested)", "type": "main", "index": 0 }]] },
+    "HTTP: Alert (ingested)": { "main": [[{ "node": "Respond: Ingested error", "type": "main", "index": 0 }]] }
+  },
+  "tags": [{ "name": "ops" }]
+}

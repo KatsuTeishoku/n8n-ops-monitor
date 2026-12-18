@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="900" viewBox="0 0 1600 900">
+  <rect width="1600" height="900" fill="#ffffff"/>
+  <text x="48" y="56" font-family="Calibri, Segoe UI, sans-serif" font-size="32" font-weight="700" fill="#111111">Windows 11 + Docker Desktop</text>
+  <text x="48" y="90" font-family="Calibri, Segoe UI, sans-serif" font-size="16" fill="#555555">Project 6 runs beside the Project 1 n8n stack. Nothing in this diagram is a paid service.</text>
+
+  <rect x="48" y="130" width="1504" height="620" fill="#ffffff" stroke="#111111" stroke-width="2"/>
+  <text x="72" y="166" font-family="Calibri, Segoe UI, sans-serif" font-size="13" letter-spacing="1.4" fill="#555555">WINDOWS 11 · DOCKER DESKTOP (WSL2)</text>
+
+  <rect x="80" y="200" width="400" height="280" fill="#f5f5f5" stroke="#111111" stroke-width="1.5"/>
+  <text x="280" y="240" text-anchor="middle" font-family="Calibri, Segoe UI, sans-serif" font-size="20" font-weight="700" fill="#111111">Project 1 · n8n stack</text>
+  <text x="280" y="276" text-anchor="middle" font-family="Calibri, Segoe UI, sans-serif" font-size="16" fill="#333333">Caddy TLS :8443</text>
+  <text x="280" y="304" text-anchor="middle" font-family="Calibri, Segoe UI, sans-serif" font-size="16" fill="#333333">n8n 3.5.8</text>
+  <text x="280" y="332" text-anchor="middle" font-family="Calibri, Segoe UI, sans-serif" font-size="16" fill="#333333">Postgres 16 (n8n’s own data)</text>
+  <text x="280" y="376" text-anchor="middle" font-family="Calibri, Segoe UI, sans-serif" font-size="15" fill="#333333">/webhook/ops-job</text>
+  <text x="280" y="402" text-anchor="middle" font-family="Calibri, Segoe UI, sans-serif" font-size="15" fill="#333333">/webhook/ops-error</text>
+  <text x="280" y="444" text-anchor="middle" font-family="Calibri, Segoe UI, sans-serif" font-size="14" fill="#555555">joined to ops_internal_net</text>
+
+  <rect x="560" y="200" width="520" height="420" fill="#ffffff" stroke="#111111" stroke-width="2"/>
+  <text x="820" y="240" text-anchor="middle" font-family="Calibri, Segoe UI, sans-serif" font-size="20" font-weight="700" fill="#111111">Project 6 · ops-monitor</text>
+  <rect x="600" y="270" width="440" height="90" fill="#111111"/>
+  <text x="820" y="308" text-anchor="middle" font-family="Calibri, Segoe UI, sans-serif" font-size="18" font-weight="700" fill="#ffffff">ops-app :8098</text>
+  <text x="820" y="334" text-anchor="middle" font-family="Calibri, Segoe UI, sans-serif" font-size="15" fill="#dddddd">retry policy · sheet · alert · uid 10001</text>
+  <rect x="600" y="390" width="440" height="90" fill="#f5f5f5" stroke="#111111" stroke-width="1.5"/>
+  <text x="820" y="428" text-anchor="middle" font-family="Calibri, Segoe UI, sans-serif" font-size="18" font-weight="700" fill="#111111">ops-postgres</text>
+  <text x="820" y="454" text-anchor="middle" font-family="Calibri, Segoe UI, sans-serif" font-size="15" fill="#333333">Postgres 16.16 · no host port · $0</text>
+  <rect x="600" y="510" width="440" height="80" fill="#ffffff" stroke="#111111" stroke-width="1.5" stroke-dasharray="6 4"/>
+  <text x="820" y="546" text-anchor="middle" font-family="Calibri, Segoe UI, sans-serif" font-size="16" font-weight="700" fill="#111111">Local sheet and alert rows</text>
+  <text x="820" y="570" text-anchor="middle" font-family="Calibri, Segoe UI, sans-serif" font-size="14" fill="#555555">used until the optional sinks are set</text>
+
+  <rect x="1160" y="200" width="360" height="280" fill="#ffffff" stroke="#111111" stroke-width="1.5"/>
+  <text x="1340" y="240" text-anchor="middle" font-family="Calibri, Segoe UI, sans-serif" font-size="18" font-weight="700" fill="#111111">Optional live sinks</text>
+  <text x="1340" y="280" text-anchor="middle" font-family="Calibri, Segoe UI, sans-serif" font-size="15" fill="#333333">Slack incoming webhook</text>
+  <text x="1340" y="308" text-anchor="middle" font-family="Calibri, Segoe UI, sans-serif" font-size="15" fill="#333333">Telegram bot</text>
+  <text x="1340" y="336" text-anchor="middle" font-family="Calibri, Segoe UI, sans-serif" font-size="15" fill="#333333">Apps Script sheet</text>
+  <text x="1340" y="380" text-anchor="middle" font-family="Calibri, Segoe UI, sans-serif" font-size="14" fill="#555555">all three blank in the</text>
+  <text x="1340" y="402" text-anchor="middle" font-family="Calibri, Segoe UI, sans-serif" font-size="14" fill="#555555">verified run</text>
+
+  <text x="80" y="800" font-family="Calibri, Segoe UI, sans-serif" font-size="16" fill="#333333">Browser form → http://127.0.0.1:8098    or    POST https://localhost:8443/webhook/ops-job</text>
+  <text x="80" y="832" font-family="Calibri, Segoe UI, sans-serif" font-size="16" fill="#333333">n8n calls http://ops-app:8098. The app calls Postgres on the internal network. Egress is only for a real Slack, Telegram, or Sheet URL.</text>
+  <text x="80" y="864" font-family="Calibri, Segoe UI, sans-serif" font-size="16" fill="#333333">Monthly software cost of this diagram: $0. Electricity is the only operating cost.</text>
+</svg>

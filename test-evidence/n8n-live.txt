@@ -1,0 +1,9 @@
+reset HTTP 200
+  [PASS] success  (HTTP 200 1216.5 ms state=succeeded attempts=1 sheet=created)
+  [PASS] transient recovers  (HTTP 200 1436.1 ms attempts=3 stored=3)
+  [PASS] dead letter  (HTTP 200 501.5 ms alert=mock posted=True)
+  [PASS] replay keeps one alert  (HTTP 200 sheet=existing alert_replayed=True)
+  [PASS] invalid job  (HTTP 422 312.1 ms)
+  [PASS] external critical  (HTTP 200 398.2 ms alert=mock)
+  [PASS] warning stays quiet  (HTTP 200 250.4 ms state=noted)
+== RESULT: 7/7 passed ==
