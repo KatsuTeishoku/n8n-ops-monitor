@@ -21,7 +21,7 @@ urllib.request.urlopen(urllib.request.Request(URL + "/api/reset", data=b"{}", me
 
 TITLE = """<html><body style="margin:0;background:#fff;font-family:Segoe UI,Helvetica,Arial;display:flex;align-items:center;justify-content:center;height:100vh">
 <div style="border-left:10px solid #111;padding-left:36px;max-width:980px">
-<div style="font-size:16px;color:#555;letter-spacing:2px">PROJECT 6 · v1.0.0 · DEMO</div>
+<div style="font-size:16px;color:#555;letter-spacing:2px">PROJECT 6 · v1.0.1 · DEMO</div>
 <div style="font-size:42px;font-weight:700;color:#111;margin:10px 0">Error Handling and Monitoring</div>
 <div style="font-size:20px;color:#333">Retry → Postgres log → sheet row → Slack or Telegram</div>
 <div style="font-size:16px;color:#666;margin-top:16px">Windows 11 · Docker · self-hosted n8n · $0</div>
@@ -34,6 +34,7 @@ def main() -> None:
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=EDGE, headless=True, args=["--disable-gpu"])
         context = browser.new_context(viewport={"width": 1280, "height": 720}, record_video_dir=RAW, record_video_size={"width": 1280, "height": 720})
+        context.add_init_script("localStorage.setItem('ops-theme','light')")
         page = context.new_page()
         errors = []
         page.on("pageerror", lambda err: errors.append(str(err)))

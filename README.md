@@ -1,6 +1,6 @@
 # Error Handling and Monitoring
 
-Version 1.0.0 · Jhaycee Anthony P. Acain
+Version 1.0.1 · Jhaycee Anthony P. Acain
 
 A self-hosted n8n workflow that runs a job, retries the failures that are worth retrying, and writes every attempt to Postgres. A dead letter is appended to a sheet outbox and sent to Slack or Telegram. A warning is stored and stays quiet. Software cost is **$0**. With the tokens left blank, the same alert text and the same sheet row are stored in Postgres.
 
@@ -82,7 +82,7 @@ Point a cron job, a form, or another n8n workflow at `https://localhost:8443/web
 
 Other systems that already know they failed post to `https://localhost:8443/webhook/ops-error`. A critical billing failure is logged and alerted. A disk warning is logged and is not alerted.
 
-The demo form at `http://localhost:8096` is the qualifier from Project 5. This project’s form is `http://localhost:8098`. It calls the same API the workflow calls, including the sheet and alert steps, so a click does not depend on the self-signed certificate.
+The demo form at `http://localhost:8096` is the qualifier from Project 5. This project’s form is `http://localhost:8098`. It calls the same API the workflow calls, including the sheet and alert steps, so a click does not depend on the self-signed certificate. The header switches light and dark. That choice is saved in the browser.
 
 ## Prerequisites (install these first)
 
@@ -174,7 +174,7 @@ See [docs/TROUBLESHOOTING.md](docs/TROUBLESHOOTING.md).
 
 ## Version
 
-1.0.0 — see [CHANGELOG.md](CHANGELOG.md).
+1.0.1 — see [CHANGELOG.md](CHANGELOG.md). The timings in this file are from the 1.0.0 run on 15 December 2026. The form theme does not change them.
 
 ## Potential and next steps
 

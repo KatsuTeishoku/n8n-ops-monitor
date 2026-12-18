@@ -24,7 +24,7 @@ function title(s, text) {
   s.addText(text, { x: 0.32, y: 0.18, w: 9.4, h: 0.42, fontFace: "Calibri Light", fontSize: 26, color: "111111", margin: 0, isTextBox: true });
 }
 function footer(s, n) {
-  s.addText("Error Handling  ·  v1.0.0  ·  Jhaycee Anthony P. Acain", { x: 0.32, y: 5.28, w: 7.6, h: 0.22, fontFace: "Calibri", fontSize: 11, color: "555555", margin: 0, isTextBox: true });
+  s.addText("Error Handling  ·  v1.0.1  ·  Jhaycee Anthony P. Acain", { x: 0.32, y: 5.28, w: 7.6, h: 0.22, fontFace: "Calibri", fontSize: 11, color: "555555", margin: 0, isTextBox: true });
   s.addText(String(n), { x: 8.6, y: 5.28, w: 1.05, h: 0.22, fontFace: "Calibri", fontSize: 11, color: "555555", align: "right", margin: 0, isTextBox: true });
 }
 function headerCell(text) {
@@ -33,7 +33,7 @@ function headerCell(text) {
 
 {
   const s = slide();
-  s.addText("PROJECT 6  ·  VERSION 1.0.0", { x: 0.4, y: 0.85, w: 9, h: 0.28, fontFace: "Calibri", fontSize: 12, color: "555555", margin: 0, isTextBox: true });
+  s.addText("PROJECT 6  ·  VERSION 1.0.1", { x: 0.4, y: 0.85, w: 9, h: 0.28, fontFace: "Calibri", fontSize: 12, color: "555555", margin: 0, isTextBox: true });
   s.addText("Error Handling\nand Monitoring", { x: 0.4, y: 1.2, w: 9, h: 1.35, fontFace: "Calibri Light", fontSize: 36, color: "111111", margin: 0, isTextBox: true });
   s.addText("Retry  →  Postgres log  →  sheet row  →  Slack or Telegram\nWindows 11  ·  Docker  ·  self-hosted n8n  ·  $0", { x: 0.4, y: 2.7, w: 9, h: 0.6, fontFace: "Calibri", fontSize: 15, color: "333333", margin: 0, isTextBox: true });
   s.addText("16/16", { x: 0.4, y: 3.7, w: 2.4, h: 0.4, fontFace: "Calibri", fontSize: 26, bold: true, color: "111111", margin: 0, isTextBox: true });

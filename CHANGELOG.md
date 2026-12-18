@@ -3,6 +3,10 @@
 All notable changes to the Error Handling and Monitoring workflow are recorded here.
 The version number matches the `version` field from `GET /api/health`.
 
+## 1.0.1 — 2026-12-15
+
+The form has light and dark modes. The page, the cards, and the active steps are separate grays, and the theme cross-fades in 220 ms. The choice follows the system until you switch it, then it stays in the browser. A reduced-motion setting turns that fade off. The retry policy is unchanged, so the 1.0.0 timings still apply.
+
 ## 1.0.0 — 2026-12-15
 
 First public portfolio release.

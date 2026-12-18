@@ -1,6 +1,6 @@
 # Security and secrets checklist
 
-Version 1.0.0. Author: Jhaycee Anthony P. Acain.
+Version 1.0.1. Author: Jhaycee Anthony P. Acain.
 
 This project stores job names, event ids, error classes, and short messages. Treat the messages as operational data that may mention customers. The default bind is `127.0.0.1`. Postgres has no published port. A fresh clone does not send alerts anywhere except the local database.
 

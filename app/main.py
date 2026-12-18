@@ -12,7 +12,7 @@ import db
 import policy
 import service
 
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 MAX_BODY = 20_000
 STATIC_DIR = os.path.join(os.path.dirname(__file__), "static")
 

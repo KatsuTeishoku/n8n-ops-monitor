@@ -30,7 +30,7 @@
 </head>
 <body>
 <section class="cover">
-  <p class="meta">Project 6 · Version 1.0.0 · 15 December 2026</p>
+  <p class="meta">Project 6 · Version 1.0.1 · 15 December 2026</p>
   <div class="rule"></div>
   <h1>Error Handling and Monitoring</h1>
   <p style="font-size:14pt;max-width:160mm">Retries, a Postgres log, a sheet row, and a Slack or Telegram alert. Self-hosted on Windows 11 with Docker and n8n. Software cost $0.</p>
@@ -179,7 +179,7 @@ POST /webhook/ops-error
     <li><strong>disk-space</strong> posts a warning. It is stored as <code>noted</code> and does not page. 31.87 ms.</li>
   </ul>
   <p>To use a real channel: set <code>SLACK_WEBHOOK_URL</code>, or <code>TELEGRAM_BOT_TOKEN</code> plus <code>TELEGRAM_CHAT_ID</code>, or a <code>SHEETS_WEBHOOK_URL</code> on <code>script.google.com</code>. Then <code>docker compose up -d</code>. When more than one chat destination is set, both are called. The verified run had neither, so each dead letter produced one mock alert row.</p>
-  <p>The portfolio recording is <code>demo/demo.mp4</code> and <code>demo/demo.gif</code>. The form calls the same API the workflow calls, on port 8098, so the recording does not depend on the self-signed certificate.</p>
+  <p>The portfolio recording is <code>demo/demo.mp4</code> and <code>demo/demo.gif</code>. The form calls the same API the workflow calls, on port 8098, so the recording does not depend on the self-signed certificate. The header switches light and dark, and the browser keeps that choice.</p>
 </section>
 
 <section class="section">
@@ -255,7 +255,7 @@ POST /webhook/ops-error
 
 <section class="section">
   <h2>12. Version and changelog</h2>
-  <p>The version matches <code>version</code> from <code>GET /api/health</code>. This release is <strong>1.0.0</strong>, dated 15 December 2026.</p>
+  <p>The version matches <code>version</code> from <code>GET /api/health</code>. This release is <strong>1.0.1</strong>, dated 15 December 2026. The timings in this document are from the 1.0.0 run the same day. The form theme does not change them.</p>
   <ul>
     <li>Two webhooks: <code>ops-job</code> runs the retry policy, <code>ops-error</code> ingests an external failure.</li>
     <li>Postgres 16 stores every attempt, one sheet row per event, and one alert per channel.</li>
@@ -263,6 +263,7 @@ POST /webhook/ops-error
     <li>Slack, Telegram, and an Apps Script sheet are used when configured. Empty settings store the same payloads locally.</li>
     <li>Alerts fire for a dead letter only.</li>
     <li>Repeating an event id does not duplicate the sheet row or the alert.</li>
+    <li>The form switches light and dark. The browser keeps that choice.</li>
   </ul>
 </section>
 
@@ -276,7 +277,7 @@ POST /webhook/ops-error
     <li>One real Slack or Telegram send. The host checks stay the same.</li>
   </ol>
   <p>A paid error-tracking service is not a next step. The log this project needed fits in the Postgres instance already on the machine.</p>
-  <p class="small">Error Handling and Monitoring · version 1.0.0 · Jhaycee Anthony P. Acain · 15 December 2026.</p>
+  <p class="small">Error Handling and Monitoring · version 1.0.1 · Jhaycee Anthony P. Acain · 15 December 2026.</p>
 </section>
 </body>
 </html>

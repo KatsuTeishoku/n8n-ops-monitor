@@ -3,72 +3,220 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#e4e4e4">
 <title>Ops Monitor</title>
+<script>
+(function () {
+  try {
+    var stored = localStorage.getItem("ops-theme");
+    var theme = stored === "light" || stored === "dark"
+      ? stored
+      : (window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+    document.documentElement.setAttribute("data-theme", theme);
+    var color = document.querySelector('meta[name="theme-color"]');
+    if (color) color.setAttribute("content", theme === "dark" ? "#121212" : "#e4e4e4");
+  } catch (err) {
+    document.documentElement.setAttribute("data-theme", "light");
+  }
+})();
+</script>
 <style>
+  :root {
+    --canvas: #e4e4e4;
+    --surface: #f3f3f3;
+    --inset: #e9e9e9;
+    --ink: #242424;
+    --body: #404040;
+    --muted: #5a5a5a;
+    --line: #cfcfcf;
+    --line-strong: #8a8a8a;
+    --fill: #3c3c3c;
+    --fill-hover: #525252;
+    --fill-ink: #f3f3f3;
+    --fill-muted: #c2c2c2;
+    color-scheme: light;
+  }
+  :root[data-theme="dark"] {
+    --canvas: #121212;
+    --surface: #1c1c1c;
+    --inset: #262626;
+    --ink: #ededed;
+    --body: #c6c6c6;
+    --muted: #a0a0a0;
+    --line: #333333;
+    --line-strong: #8d8d8d;
+    --fill: #dcdcdc;
+    --fill-hover: #f0f0f0;
+    --fill-ink: #1a1a1a;
+    --fill-muted: #4a4a4a;
+    color-scheme: dark;
+  }
   * { box-sizing: border-box; }
-  body { margin: 0; background: #fff; color: #111; font-family: "Segoe UI", Calibri, sans-serif; }
-  header { display: flex; justify-content: space-between; gap: 24px; align-items: flex-end; padding: 18px 28px 12px; border-bottom: 1px solid #d4d4d4; }
-  h1 { margin: 0; font-size: 28px; font-weight: 700; }
-  p { margin: 4px 0 0; color: #333; }
-  .meta { color: #555; font-size: 13px; text-align: right; }
-  main { display: grid; grid-template-columns: 380px 1fr; gap: 28px; padding: 18px 28px 28px; }
-  label { display: block; font-size: 12px; letter-spacing: 0.04em; color: #555; margin: 10px 0 4px; }
-  input { width: 100%; border: 1px solid #111; padding: 8px 10px; font: 15px "Segoe UI", sans-serif; }
-  .buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
-  button { background: #fff; color: #111; border: 1px solid #111; padding: 8px 10px; font: 14px "Segoe UI", sans-serif; cursor: pointer; }
-  button.primary { background: #111; color: #fff; }
-  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
-  .step { border: 1px solid #111; padding: 8px; min-height: 64px; }
-  .step.on { background: #111; color: #fff; }
-  .step b { display: block; font-size: 13px; }
-  .step span { font-size: 12px; color: #555; }
-  .step.on span { color: #ddd; }
-  #state { font-size: 42px; font-weight: 700; margin: 8px 0; letter-spacing: 0.02em; }
-  .line { border: 1px solid #d4d4d4; padding: 8px 10px; margin: 8px 0; font-size: 14px; }
-  table { width: 100%; border-collapse: collapse; font-size: 14px; }
-  th, td { border-bottom: 1px solid #d4d4d4; text-align: left; padding: 6px 4px; }
-  th { font-size: 12px; color: #555; font-weight: 600; }
-  ul { margin: 8px 0; padding-left: 18px; }
+  html { background: var(--canvas); color: var(--ink); }
+  html.ready, html.ready * {
+    transition: background-color 220ms cubic-bezier(0.2, 0, 0, 1), color 220ms cubic-bezier(0.2, 0, 0, 1), border-color 220ms cubic-bezier(0.2, 0, 0, 1);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html.ready, html.ready * { transition: none; }
+  }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: "Segoe UI", Calibri, sans-serif;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  .skip {
+    position: absolute;
+    left: 12px;
+    top: -48px;
+    background: var(--fill);
+    color: var(--fill-ink);
+    padding: 8px 12px;
+    z-index: 2;
+  }
+  .skip:focus { top: 12px; }
+  header {
+    display: flex;
+    justify-content: space-between;
+    gap: 24px;
+    align-items: flex-end;
+    padding: 16px 28px 14px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--line);
+  }
+  .kicker { margin: 0; color: var(--muted); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+  h1 { margin: 2px 0 0; font-size: 26px; font-weight: 600; letter-spacing: -0.02em; }
+  .lede { margin: 4px 0 0; max-width: 62ch; color: var(--body); font-size: 14px; }
+  .tools { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .meta { margin: 0; max-width: 360px; color: var(--muted); font-size: 13px; text-align: right; }
+  main { display: grid; grid-template-columns: minmax(280px, 340px) 1fr; gap: 16px; padding: 16px 20px 20px; align-items: start; }
+  main > section { background: var(--surface); border: 1px solid var(--line); padding: 14px 16px 16px; }
+  h2 { margin: 0 0 12px; font-size: 15px; font-weight: 600; }
+  label { display: block; margin: 10px 0 4px; color: var(--muted); font-size: 12px; letter-spacing: 0.04em; }
+  input {
+    width: 100%;
+    min-height: 40px;
+    border: 1px solid var(--line-strong);
+    background: var(--inset);
+    color: var(--ink);
+    padding: 8px 10px;
+    font: 15px "Segoe UI", Calibri, sans-serif;
+  }
+  input::placeholder { color: var(--muted); }
+  .hint { margin: 12px 0 0; color: var(--muted); font-size: 13px; }
+  .buttons { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 14px; }
+  button {
+    min-height: 40px;
+    border: 1px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+    padding: 8px 10px;
+    font: 14px "Segoe UI", Calibri, sans-serif;
+    cursor: pointer;
+  }
+  button.primary { background: var(--fill); color: var(--fill-ink); border-color: var(--fill); }
+  button.theme { min-height: 32px; padding: 4px 12px; background: var(--inset); }
+  button:hover:not(:disabled) { background: var(--inset); }
+  button.primary:hover:not(:disabled) { background: var(--fill-hover); border-color: var(--fill-hover); }
+  button:disabled { cursor: wait; opacity: 0.55; }
+  :focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+  .step { border: 1px solid var(--line); background: var(--inset); padding: 8px 10px; min-height: 62px; }
+  .step.on { background: var(--fill); color: var(--fill-ink); border-color: var(--fill); }
+  .step b { display: block; font-size: 13px; font-weight: 600; }
+  .step span { display: block; margin-top: 2px; font-size: 12px; color: var(--muted); }
+  .step.on span { color: var(--fill-muted); }
+  .status { margin: 12px 0 4px; }
+  .status p { margin: 0; color: var(--muted); font-size: 12px; letter-spacing: 0.04em; text-transform: uppercase; }
+  #state { margin: 0; font-size: 34px; font-weight: 700; letter-spacing: 0.02em; line-height: 1.1; }
+  #attempts { list-style: none; margin: 8px 0; padding: 0; }
+  #attempts li { padding: 6px 0; border-bottom: 1px solid var(--line); color: var(--body); font-size: 14px; }
+  .line { border: 1px solid var(--line); background: var(--inset); padding: 8px 10px; margin: 8px 0; font-size: 14px; color: var(--body); }
+  .log { margin-top: 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { border-bottom: 1px solid var(--line); text-align: left; padding: 6px 4px; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; background: var(--inset); }
+  tbody tr:hover td { background: var(--inset); }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+  }
+  ::selection { background: var(--fill); color: var(--fill-ink); }
+  @media (max-width: 860px) {
+    header, .tools { align-items: flex-start; }
+    header { flex-direction: column; }
+    .meta { text-align: left; }
+    main { grid-template-columns: 1fr; }
+    .steps { grid-template-columns: 1fr 1fr; }
+  }
+  @media (max-width: 520px) {
+    header, main { padding-left: 16px; padding-right: 16px; }
+    .steps { grid-template-columns: 1fr; }
+  }
 </style>
 </head>
 <body>
+<a class="skip" href="#run">Skip to run a case</a>
 <header>
   <div>
+    <p class="kicker">Project 6</p>
     <h1>Ops Monitor</h1>
-    <p>Retry, dead letter, Postgres log, sheet row, Slack or Telegram. $0 when the tokens are blank.</p>
+    <p class="lede">Retry, dead letter, Postgres log, sheet row, Slack or Telegram. $0 when the tokens are blank.</p>
   </div>
-  <div class="meta" id="meta">v1.0.0</div>
+  <div class="tools">
+    <p class="meta" id="meta">v1.0.1</p>
+    <button class="theme" id="theme" type="button" aria-pressed="false" aria-label="Switch to dark mode">Dark</button>
+  </div>
 </header>
 <main>
-  <section>
-    <label for="job">JOB</label>
-    <input id="job" value="nightly-invoice">
-    <label for="event">EVENT ID</label>
-    <input id="event" value="">
+  <section id="run" aria-labelledby="run-title">
+    <h2 id="run-title">Run a case</h2>
+    <label for="job">Job</label>
+    <input id="job" value="nightly-invoice" autocomplete="off">
+    <label for="event">Event id</label>
+    <input id="event" value="" autocomplete="off" placeholder="Filled when you run a case">
     <div class="buttons">
-      <button class="primary" id="ex-ok" type="button">Success</button>
-      <button id="ex-transient" type="button">Recovers</button>
-      <button id="ex-permanent" type="button">Dead letter</button>
-      <button id="ex-exhausted" type="button">Retries exhausted</button>
-      <button id="ex-critical" type="button">External error</button>
-      <button id="ex-warning" type="button">Warning only</button>
+      <button class="case primary" id="ex-ok" type="button">Success</button>
+      <button class="case" id="ex-transient" type="button">Recovers</button>
+      <button class="case" id="ex-permanent" type="button">Dead letter</button>
+      <button class="case" id="ex-exhausted" type="button">Retries exhausted</button>
+      <button class="case" id="ex-critical" type="button">External error</button>
+      <button class="case" id="ex-warning" type="button">Warning only</button>
     </div>
+    <p class="hint">Each run stores a new event id. An alert is sent only for a dead letter.</p>
   </section>
-  <section>
-    <div class="steps">
+  <section aria-labelledby="result-title" aria-busy="false" id="result">
+    <h2 class="visually-hidden" id="result-title">Result</h2>
+    <div class="steps" aria-label="Pipeline">
       <div class="step" id="s1"><b>1 · Receive</b><span>Webhook or form</span></div>
       <div class="step" id="s2"><b>2 · Attempt</b><span>Up to 3, with backoff</span></div>
       <div class="step" id="s3"><b>3 · Sheet</b><span>Postgres outbox</span></div>
       <div class="step" id="s4"><b>4 · Alert</b><span>Dead letter only</span></div>
     </div>
-    <div id="state">—</div>
+    <div class="status">
+      <p>State</p>
+      <p id="state" aria-live="polite">—</p>
+    </div>
     <ul id="attempts"></ul>
     <div class="line" id="sheet">Sheet row appears here.</div>
     <div class="line" id="alert">Alert appears here.</div>
-    <table>
-      <thead><tr><th>Event</th><th>Attempt</th><th>State</th><th>Backoff</th></tr></thead>
-      <tbody id="recent"></tbody>
-    </table>
+    <div class="log">
+      <table>
+        <caption class="visually-hidden">Recent attempts</caption>
+        <thead><tr><th scope="col">Event</th><th scope="col">Attempt</th><th scope="col">State</th><th scope="col">Backoff</th></tr></thead>
+        <tbody id="recent"></tbody>
+      </table>
+    </div>
   </section>
 </main>
 <script>
@@ -78,33 +226,72 @@ const attempts = document.getElementById("attempts");
 const sheet = document.getElementById("sheet");
 const alertBox = document.getElementById("alert");
 const recent = document.getElementById("recent");
+const result = document.getElementById("result");
+const themeButton = document.getElementById("theme");
+const cases = document.querySelectorAll(".case");
+
+function currentTheme() {
+  return document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
+}
+function applyTheme(theme, persist) {
+  const dark = theme === "dark";
+  document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+  const color = document.querySelector('meta[name="theme-color"]');
+  if (color) color.setAttribute("content", dark ? "#121212" : "#e4e4e4");
+  themeButton.setAttribute("aria-pressed", dark ? "true" : "false");
+  themeButton.textContent = dark ? "Light" : "Dark";
+  themeButton.setAttribute("aria-label", dark ? "Switch to light mode" : "Switch to dark mode");
+  if (persist) localStorage.setItem("ops-theme", dark ? "dark" : "light");
+}
+applyTheme(currentTheme(), false);
+themeButton.addEventListener("click", function () {
+  applyTheme(currentTheme() === "dark" ? "light" : "dark", true);
+});
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", function (event) {
+  if (!localStorage.getItem("ops-theme")) applyTheme(event.matches ? "dark" : "light", false);
+});
+requestAnimationFrame(function () {
+  requestAnimationFrame(function () { document.documentElement.classList.add("ready"); });
+});
+
+function setBusy(busy) {
+  result.setAttribute("aria-busy", busy ? "true" : "false");
+  cases.forEach(function (button) { button.disabled = busy; });
+}
 function setSteps(on) {
-  ["s1", "s2", "s3", "s4"].forEach((id, i) => document.getElementById(id).classList.toggle("on", i < on));
+  ["s1", "s2", "s3", "s4"].forEach(function (id, i) {
+    document.getElementById(id).classList.toggle("on", i < on);
+  });
+}
+function addAttempt(text) {
+  const li = document.createElement("li");
+  li.textContent = text;
+  attempts.appendChild(li);
 }
 async function refresh() {
   const res = await fetch("/api/health");
   const health = await res.json();
   meta.textContent = "v" + health.version + " · postgres " + health.postgres + " · sheet " + health.sheet + " · slack " + health.slack + " · telegram " + health.telegram;
-  const log = await fetch("/api/events").then((r) => r.json());
-  recent.innerHTML = "";
-  (log.events || []).forEach((row) => {
+  const log = await fetch("/api/events").then(function (r) { return r.json(); });
+  recent.replaceChildren();
+  (log.events || []).forEach(function (row) {
     const tr = document.createElement("tr");
-    tr.innerHTML = "<td>" + row.event_id + "</td><td>" + row.attempt + "</td><td>" + row.state + "</td><td>" + row.backoff_ms + " ms</td>";
+    [row.event_id, row.attempt, row.state, row.backoff_ms + " ms"].forEach(function (value) {
+      const td = document.createElement("td");
+      td.textContent = value;
+      tr.appendChild(td);
+    });
     recent.appendChild(tr);
   });
 }
 function show(data) {
   setSteps(data.alert && data.alert.posted ? 4 : 3);
   state.textContent = (data.state || "INVALID").toUpperCase();
-  attempts.innerHTML = "";
-  (data.attempts || []).forEach((row) => {
-    const li = document.createElement("li");
-    li.textContent = "Attempt " + row.attempt + " · " + row.state + " · " + (row.error_class || "ok") + " · backoff " + row.backoff_ms + " ms · " + row.message;
-    attempts.appendChild(li);
+  attempts.replaceChildren();
+  (data.attempts || []).forEach(function (row) {
+    addAttempt("Attempt " + row.attempt + " · " + row.state + " · " + (row.error_class || "ok") + " · backoff " + row.backoff_ms + " ms · " + row.message);
   });
-  if (data.errors) {
-    attempts.innerHTML = "<li>" + data.errors.join("; ") + "</li>";
-  }
+  if (data.errors) addAttempt(data.errors.join("; "));
   const sheetRow = data.sheet || {};
   sheet.textContent = sheetRow.event_id
     ? "Sheet " + sheetRow.action + " · " + sheetRow.destination + " · " + sheetRow.state + " · " + sheetRow.attempts + " attempt(s)"
@@ -115,43 +302,52 @@ function show(data) {
     : "Alert not sent. Destination " + (alertRow.destination || "skipped") + ".";
 }
 async function post(url, body) {
+  setBusy(true);
   setSteps(1);
   state.textContent = "…";
-  const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  const data = await res.json();
-  show(data);
-  refresh();
+  try {
+    const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    const data = await res.json();
+    show(data);
+    await refresh();
+  } catch (err) {
+    state.textContent = "ERROR";
+    attempts.replaceChildren();
+    addAttempt("The request did not finish.");
+  } finally {
+    setBusy(false);
+  }
 }
 function stamp(prefix) {
   const id = prefix + "-" + Date.now();
   document.getElementById("event").value = id;
   return id;
 }
-document.getElementById("ex-ok").onclick = () => {
+document.getElementById("ex-ok").onclick = function () {
   document.getElementById("job").value = "nightly-invoice";
   post("/api/jobs/run-and-route", { event_id: stamp("ok"), job_name: "nightly-invoice", scenario: "ok", source: "form" });
 };
-document.getElementById("ex-transient").onclick = () => {
+document.getElementById("ex-transient").onclick = function () {
   document.getElementById("job").value = "webhook-replay";
   post("/api/jobs/run-and-route", { event_id: stamp("transient"), job_name: "webhook-replay", scenario: "transient", source: "form" });
 };
-document.getElementById("ex-permanent").onclick = () => {
+document.getElementById("ex-permanent").onclick = function () {
   document.getElementById("job").value = "bad-payload";
   post("/api/jobs/run-and-route", { event_id: stamp("permanent"), job_name: "bad-payload", scenario: "permanent", source: "form" });
 };
-document.getElementById("ex-exhausted").onclick = () => {
+document.getElementById("ex-exhausted").onclick = function () {
   document.getElementById("job").value = "vendor-sync";
   post("/api/jobs/run-and-route", { event_id: stamp("exhausted"), job_name: "vendor-sync", scenario: "exhausted", source: "form" });
 };
-document.getElementById("ex-critical").onclick = () => {
+document.getElementById("ex-critical").onclick = function () {
   document.getElementById("job").value = "billing-hook";
   post("/api/errors-and-route", { event_id: stamp("critical"), job_name: "billing-hook", severity: "critical", message: "payment provider returned 503", source: "form" });
 };
-document.getElementById("ex-warning").onclick = () => {
+document.getElementById("ex-warning").onclick = function () {
   document.getElementById("job").value = "disk-space";
   post("/api/errors-and-route", { event_id: stamp("warning"), job_name: "disk-space", severity: "warning", message: "disk at 80 percent", source: "form" });
 };
-refresh();
+refresh().catch(function () { meta.textContent = "Health check did not finish."; });
 </script>
 </body>
 </html>

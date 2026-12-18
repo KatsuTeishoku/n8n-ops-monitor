@@ -51,3 +51,5 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\windows\start.ps1
 **Can a public website post to this?** Only after you set `OPS_API_KEY`, set `ALLOW_RESET=0`, and put a real TLS reverse proxy in front. The published port is for localhost.
 
 **Why does the demo form skip the n8n webhook?** It calls the same API the workflow calls, on port 8098, so the recording does not depend on the self-signed certificate. The webhook test is `scripts\windows\test-n8n-webhook.ps1`.
+
+**The form is still the old layout.** The page is copied into the image. Run `.\scripts\windows\start.ps1` so Compose rebuilds `ops-app`, then reload `http://localhost:8098`.
