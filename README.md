@@ -100,7 +100,7 @@ Python on the host is not required to run or verify the stack. The unit tests ru
 
 ## Start it on Windows 11
 
-From this folder, with Docker Desktop already running and the Project 1 stack up:
+From this folder, with Docker Desktop already running and the Project 1 stack up. Command Prompt: `startOpsMonitor.cmd` starts the stack and `stopOpsMonitor.cmd` stops it. The Postgres data stays. PowerShell:
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\windows\setup.ps1
